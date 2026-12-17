@@ -1,0 +1,150 @@
+# EXAMPLE PROFILE - a fictional person. Copy this file to profile.yaml and put your own facts in it.
+# This is the only source of truth for CVs and letters: the code and the model may select, reorder or rephrase it, never add to it.
+name: Sam Example
+headline: Full-Stack Developer | Software Engineer
+location: Dakar, Senegal
+phone: "+221 00 000 00 00"
+email: sam@example.com
+github: github.com/example
+linkedin: linkedin.com/in/example
+target_role: {en: junior full-stack developer, fr: développeur full-stack junior}   # used in spontaneous applications and follow-ups
+school: Example Institute of Technology     # used in the LinkedIn message drafts
+
+# Where you live. A job in one of these cities needs no relocation and no work permit, and the letters then say so.
+home:
+  city: Dakar
+  cities: [Dakar, Saint-Louis]     # cities where you would work without moving abroad
+  country: Senegal
+  country_fr: au Sénégal           # "in <country>" in French
+  country_code: SN                 # used by the remote-jobs board filter
+  nationality: Senegalese
+  nationality_fr: sénégalaise
+  timezone: UTC+0
+
+# One short clause that closes the CV summary
+language_line:
+  en: fluent in French and English (C1)
+  fr: français courant, anglais C1
+
+base_summary: >
+  Computer science graduate with hands-on experience across three internships building web and mobile products.
+  Practical experience with REST APIs, relational databases and background jobs. Available for full-time opportunities.
+
+work_authorization: >
+  Senegalese citizen. Needs a work visa / sponsorship for roles in Europe.
+relocation: Willing to relocate anywhere in Europe.
+languages: {French: Native, English: C1 Advanced}
+certifications:
+  - "CEFR C1 English (fictional certificate)"
+
+skills:
+  Front-End: [Angular, React.js, HTML5, CSS3, Tailwind CSS]
+  Mobile: [React Native]
+  Back-End: [Django, NestJS, Node.js, Spring Boot, Celery]
+  Databases: [PostgreSQL, Redis]
+  DevOps & Tools: [Docker, Nginx, Git, JWT]
+  Languages: [TypeScript, JavaScript, Python, Java]
+
+# The same skills, by the names used in cvmatch.py. Any technology listed there but not here counts as "not on your CV".
+match_skills: [Angular, React, React Native, TypeScript, JavaScript, HTML/CSS, Tailwind, Node.js, NestJS, Django, Python, Java, Spring Boot, PostgreSQL, SQL, Redis, Docker, Nginx, Git, Celery, REST APIs, JWT/Auth]
+
+# Skills to name in the summary when the posting names fewer than two of yours
+default_skills:
+  fullstack: [React.js, Django]
+  frontend: [React.js, TypeScript]
+  backend: [Django, PostgreSQL]
+  mobile: [React Native, TypeScript]
+  java: [Java, Spring Boot]
+  python: [Python, Django]
+  generic: [Python, TypeScript]
+
+experience:
+  - id: harbor
+    short: Harbor Lane
+    title: Full-Stack Developer Intern
+    org: "Harbor Lane (fictional online shop) | Remote"
+    dates: March 2025 -- August 2025
+    blurb: Order management platform for a small online shop, built in a team of three.
+    stack: Django + PostgreSQL + Celery + Redis, React.js + TypeScript, Nginx
+    bullets:     # family: how much the bullet matters for each kind of job
+      - {id: hl1, text: "Built the order dashboard in React and TypeScript with responsive design", family: {frontend: 2, fullstack: 1}}
+      - {id: hl2, text: "Developed a REST API in Django and PostgreSQL for orders, stock and invoices", family: {backend: 2, python: 2, fullstack: 1}}
+      - {id: hl3, text: "Moved invoice emails to background jobs with Celery and Redis", family: {backend: 1, python: 1}}
+      - {id: hl4, text: "Set up the Nginx deployment and end-to-end tests", family: {generic: 0.3}}
+  - id: bluekite
+    short: Blue Kite Studio
+    title: Mobile Developer Intern
+    org: Blue Kite Studio (fictional agency)
+    dates: July 2024 -- August 2024
+    blurb: Booking app for sports classes, on the web and on mobile.
+    stack: NestJS + PostgreSQL, React Native
+    bullets:
+      - {id: bk1, text: "Built the class booking screens of a React Native mobile app", family: {mobile: 2.5, frontend: 0.5}}
+      - {id: bk2, text: "Added JWT authentication and email notifications to a NestJS backend", family: {backend: 2, fullstack: 1}}
+  - id: papercrane
+    short: Paper Crane Software
+    title: Software Developer Intern
+    org: Paper Crane Software (fictional)
+    dates: July 2023 -- August 2023
+    blurb: Internal library catalogue.
+    stack: Java + Spring Boot, Angular
+    bullets:
+      - {id: pc1, text: "Built the search and loan modules in Spring Boot and Angular", family: {java: 2, frontend: 0.5}}
+      - {id: pc2, text: "Refactored the service layer into smaller modules", family: {java: 1, generic: 0.3}}
+
+# Ready-made sentences that restate the bullets above. For each posting the code picks the two that fit best, from two different projects.
+#   tags: words in the posting that make this one relevant (regex)      bonus: extra points per kind of job
+evidence:
+  - id: harbor_front
+    project: harbor
+    tags: 'react|typescript|front[\s-]?end|responsive|dashboard|\bui\b|\bux\b'
+    bonus: {frontend: 3, fullstack: 2}
+    summary:
+      en: built a responsive order dashboard in React and TypeScript at Harbor Lane
+      fr: développé un tableau de bord de commandes en React et TypeScript chez Harbor Lane
+    letter:
+      en: At Harbor Lane, I built the order dashboard of an online shop in React and TypeScript, as part of a team of three.
+      fr: Chez Harbor Lane, j'ai développé en équipe le tableau de bord des commandes d'une boutique en ligne, en React et TypeScript.
+  - id: harbor_api
+    project: harbor
+    tags: 'django|python|\bapi\b|rest|postgres|\bsql\b|back[\s-]?end|celery|redis|queue'
+    bonus: {backend: 3, python: 3, generic: 2, fullstack: 1}
+    summary:
+      en: developed a Django and PostgreSQL REST API with Celery background jobs at Harbor Lane
+      fr: développé une API REST Django et PostgreSQL avec des tâches de fond Celery chez Harbor Lane
+    letter:
+      en: At Harbor Lane, I developed the REST API of an online shop in Django and PostgreSQL, and moved invoice emails to background jobs with Celery and Redis.
+      fr: Chez Harbor Lane, j'ai développé l'API REST d'une boutique en ligne en Django et PostgreSQL, et déplacé l'envoi des factures vers des tâches de fond avec Celery et Redis.
+  - id: kite_mobile
+    project: bluekite
+    tags: 'react[\s-]native|mobile|android|\bios\b|booking|app\b'
+    bonus: {mobile: 4, frontend: 1}
+    summary:
+      en: built the booking screens of a React Native app at Blue Kite Studio
+      fr: développé les écrans de réservation d'une application React Native chez Blue Kite Studio
+    letter:
+      en: At Blue Kite Studio, I built the class booking screens of a React Native mobile app.
+      fr: Chez Blue Kite Studio, j'ai développé les écrans de réservation d'une application mobile React Native.
+  - id: kite_auth
+    project: bluekite
+    tags: 'jwt|auth|nestjs|node|notification|e-?mail|security'
+    bonus: {backend: 2, fullstack: 1.5, generic: 1}
+    summary:
+      en: added JWT authentication and email notifications to a NestJS backend at Blue Kite Studio
+      fr: ajouté l'authentification JWT et les notifications par e-mail à un backend NestJS chez Blue Kite Studio
+    letter:
+      en: At Blue Kite Studio, I added JWT authentication and email notifications to a NestJS backend.
+      fr: Chez Blue Kite Studio, j'ai ajouté l'authentification JWT et les notifications par e-mail à un backend NestJS.
+  - id: crane_java
+    project: papercrane
+    tags: '\bjava\b|spring|angular|search|refactor|clean code'
+    bonus: {java: 4, generic: 0.5}
+    summary:
+      en: built search and loan modules in Spring Boot and Angular at Paper Crane Software
+      fr: développé les modules de recherche et de prêt en Spring Boot et Angular chez Paper Crane Software
+    letter:
+      en: At Paper Crane Software, I built the search and loan modules of a library catalogue in Spring Boot and Angular.
+      fr: Chez Paper Crane Software, j'ai développé les modules de recherche et de prêt d'un catalogue de bibliothèque en Spring Boot et Angular.
+
+education:
+  - {degree: Master's Degree in Computer Science, school: "Example Institute of Technology", dates: 2020 -- 2025}

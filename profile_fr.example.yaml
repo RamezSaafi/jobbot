@@ -1,0 +1,61 @@
+# French translation of profile.example.yaml (optional). Copy to profile_fr.yaml. Postings written in French then get a French CV and letter.
+# Same facts, same ids, nothing added. If you change profile.yaml, change the matching line here.
+headline: Développeur Full-Stack | Ingénieur logiciel
+location: Dakar, Sénégal
+
+base_summary: >
+  Diplômé en informatique, avec une expérience concrète acquise lors de trois stages sur des produits web et mobiles.
+  Expérience pratique des API REST, des bases de données relationnelles et des tâches de fond. Disponible pour un poste à temps plein.
+
+work_authorization: >
+  Nationalité sénégalaise. Pour les postes en Europe, l'employeur doit effectuer les démarches de visa et d'autorisation de travail.
+relocation: Prêt à déménager partout en Europe.
+languages: {Français: Langue maternelle, Anglais: C1 (avancé)}
+certifications:
+  - "Anglais niveau C1 du CECRL (certificat fictif)"
+
+skill_categories:
+  "Front-End": Front-end
+  "Mobile": Mobile
+  "Back-End": Back-end
+  "Databases": Bases de données
+  "DevOps & Tools": DevOps et outils
+  "Languages": Langages
+
+labels:
+  skills: Compétences techniques
+  experience: Expérience professionnelle
+  education: Formation
+  cert_lang: Certifications et langues
+  stack: "Technologies :"
+
+experience:
+  harbor:
+    title: Stagiaire développeur full-stack
+    org: "Harbor Lane (boutique en ligne fictive) | À distance"
+    dates: mars 2025 -- août 2025
+    blurb: Plateforme de gestion des commandes d'une petite boutique en ligne, réalisée dans une équipe de trois personnes.
+    bullets:
+      hl1: "Développement du tableau de bord des commandes en React et TypeScript, avec un design responsive"
+      hl2: "Développement d'une API REST en Django et PostgreSQL pour les commandes, le stock et les factures"
+      hl3: "Passage de l'envoi des factures en tâches de fond avec Celery et Redis"
+      hl4: "Mise en place du déploiement Nginx et des tests de bout en bout"
+  bluekite:
+    title: Stagiaire développeur mobile
+    org: Blue Kite Studio (agence fictive)
+    dates: juillet 2024 -- août 2024
+    blurb: Application de réservation de cours de sport, sur le web et sur mobile.
+    bullets:
+      bk1: "Développement des écrans de réservation d'une application mobile React Native"
+      bk2: "Ajout de l'authentification JWT et des notifications par e-mail à un backend NestJS"
+  papercrane:
+    title: Stagiaire développeur logiciel
+    org: Paper Crane Software (fictif)
+    dates: juillet 2023 -- août 2023
+    blurb: Catalogue interne de bibliothèque.
+    bullets:
+      pc1: "Développement des modules de recherche et de prêt en Spring Boot et Angular"
+      pc2: "Découpage de la couche de services en modules plus petits"
+
+education:
+  - {degree: "Master en informatique", school: "Example Institute of Technology", dates: 2020 -- 2025}

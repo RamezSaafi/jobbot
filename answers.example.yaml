@@ -1,0 +1,124 @@
+# EXAMPLE ANSWERS - a fictional person. Copy this file to answers.yaml and edit it.
+# This is what the prefill mode types into application forms. Anything not matched here is LEFT BLANK and highlighted for you.
+# Consent and privacy checkboxes are never ticked; ethnicity, disability, veteran status, religion and orientation are never filled.
+
+applicant:
+  first_name: Sam
+  last_name: Example
+  full_name: Sam Example
+  email: sam@example.com
+  phone: "+221000000000"
+  linkedin: https://linkedin.com/in/example
+  github: https://github.com/example
+  location: Dakar, Senegal
+  country: Senegal
+  age: "25"             # range questions ("20-29", "Under 30") get the option that contains it
+  gender: ""            # empty = left for you
+  date_of_birth: "2000-01-01"   # year-month-day; typed in the format the field asks for
+  nationality: Senegalese
+  headline: Software Engineer | React, Python, SQL
+
+notice_period: Immediately available
+
+# Free-text "please specify your work eligibility" boxes
+eligibility_text: "Not currently eligible to work in the EU. I need visa / work-permit sponsorship and I am willing to relocate."
+
+# Language levels (CEFR) for "proficiency level" dropdowns
+english_level: C1
+german_level: A1
+french_level: C2
+
+# Salary expectation. If the posting states a salary, the tool asks for the lower-middle of that range (salary.py).
+# Otherwise it uses the figure for the job's country, adjusted for the role.
+salary:
+  default: "EUR 35,000"          # countries not listed below
+
+# [amount, currency, period]. These are PLACEHOLDERS, not market data: look up real figures for your own countries.
+# A 4th word, floor, means "never ask below this" (for example a legal minimum for a work visa).
+salary_base:
+  germany:     [40000, EUR, year, floor]
+  france:      [35000, EUR, year]
+  netherlands: [40000, EUR, year, floor]
+  uk:          [35000, GBP, year, floor]
+  sweden:      [30000, SEK, month]
+
+# Where the job was found -> answer to "How did you hear about us?"
+how_heard:
+  company_board: Company careers page
+  arbeitnow: Arbeitnow (job board)
+  jobtech: Platsbanken (Swedish Public Employment Service)
+  landing: Landing.jobs
+  linkedin: LinkedIn
+  eures: EURES (European job mobility portal)
+  default: Company careers page
+
+# One entry per diploma. With two entries the tool clicks "Add another" and fills both.
+education:
+  - school: Example Institute of Technology
+    degree: Master's Degree
+    discipline: Computer Science
+    start_month: September
+    start_year: "2020"
+    end_month: June
+    end_year: "2025"
+
+# Ordered rules: first match wins. 'when' is a regex tested on the lower-cased question text.
+# 'value' is a key from above, or a literal. 'yesno' rules pick the Yes/No option.
+rules:
+  - {when: "date of birth|birth ?date|\\bd\\.?o\\.?b\\b|date de naissance|geburtsdatum|geboortedatum|födelsedatum|fecha de nacimiento|data di nascita|data urodzenia", value: __dob__}
+  - {when: "country of (?:nationality|citizenship)|(?:what|which) country (?:do|are) you (?:currently )?(?:liv|resid|based|locat|from|a citizen|a national)", value: country}
+  - {when: "^(?:please )?(?:(?:what is|what's|select|indicate) )?(?:your )?(?:current )?(?:nationality|citizenship)|^nationalit|which nationalit|staatsangehörigkeit", value: nationality}
+  - {when: "^school\\*?$|^university\\*?$|name of (?:your )?(?:school|university)", value: edu_school}
+  - {when: "^degree\\*?$|degree (?:type|level)", value: edu_degree}
+  - {when: "^discipline\\*?$|field of study|^major\\*?$", value: edu_discipline}
+  - {when: "start date month|start month", value: edu_start_month}
+  - {when: "end date month|end month|graduation month", value: edu_end_month}
+  - {when: "start date year|start year", value: edu_start_year}
+  - {when: "end date year|end year|graduation year", value: edu_end_year}
+  - {when: "^first\\*?$", value: first_name}
+  - {when: "^last\\*?$", value: last_name}
+  - {when: "first (and|&|\\+) last name|full name|^name\\*?$|your name|nom complet", value: full_name}
+  - {when: "first name|given name|prénom|vorname|förnamn|fornavn|voornaam|etunimi|^nombre\\*?$|nome proprio|imię", value: first_name}
+  - {when: "last name|surname|family name|nom de famille|nachname|efternamn|etternavn|achternaam|sukunimi|apellidos?|cognome|nazwisko", value: last_name}
+  - {when: "e-?mail|e-?post|sähköposti|correo", value: email}
+  - {when: "phone|mobile|telephone|téléphone|contact number|cell ?phone|cell number|telefon|puhelin|telefoon|teléfono|telefono|mobil\\b", value: phone}
+  - {when: "linkedin", value: linkedin}
+  - {when: "github", value: github}
+  - {when: "portfolio|website|personal site|personal url", value: github}
+  - {when: "headline|professional title|current (?:job )?title", value: __headline__}
+  - {when: "^address", value: location}
+  - {when: "current location|where are you (currently )?(based|located)|city.*country|^location|bostadsort|hemort|woonplaats|kotipaikka|asuinpaikka|bopæl|bosted|ciudad de residencia|città di residenza|miasto zamieszkania", value: location}
+  - {when: "country of residence|country you (live|reside)|^country\\*?$|which country(?!.{0,40}(?:work|apply|relocat|interest|prefer))", value: country}
+  # Yes/No questions
+  - {when: "arbeitserlaubnis|aufenthaltstitel|permis de travail|which work (?:permit|authori[sz]ation)|what (?:type of )?work (?:permit|authori[sz]ation)|type of (?:work )?(?:permit|authori[sz]ation)|work (?:permit|authori[sz]ation) (?:do you|status)", value: need_permit}
+  - {when: "work eligibility|specify.{0,40}(?:eligib|work authori|work permit)|explain.{0,30}(?:eligib|work authori)", value: eligibility_text}
+  - {when: "residency|place of residence|where do you (?:currently )?(?:live|reside)|country (?:you )?(?:live|reside)", value: location}
+  - {when: "technology stacks?|tech stacks?|which (?:technologies|programming languages|languages and frameworks|frameworks) (?:have you|do you)", value: __stacks__}
+  - {when: "(require|need).{0,60}(sponsor|visa)|sponsorship|work (permit|visa) (sponsor|support)", yesno: "yes"}
+  - {when: "(authori[sz]ed|legally|right|eligible|entitled|permitted).{0,50}work|work authori[sz]ation|applicable right to work", yesno: "no"}
+  - {when: "relocat", yesno: "yes"}
+  - {when: "clearance", yesno: "no"}
+  - {when: "(currently )?(based|located|living|live|lives|reside|residing).{0,40}(in|near|within|from)", yesno: "no"}
+  - {when: "national of the country|citizen of|citizenship|eu citizen|eea citizen", yesno: "no"}
+  - {when: "18 years|over 18|legal age|at least 18", yesno: "yes"}
+  - {when: "\\bage\\b|how old|age (?:range|group|bracket|band)", value: age}
+  - {when: "gender|\\bsex\\b", value: gender}
+  # Short text answers
+  - {when: "english.{0,30}(proficiency|level)|(proficiency|level).{0,30}english", value: english_level}
+  - {when: "german.{0,30}(proficiency|level)|(proficiency|level).{0,30}german|deutsch.{0,20}(niveau|kenntnis)", value: german_level}
+  - {when: "french.{0,30}(proficiency|level)|(proficiency|level).{0,30}french|fran[cç]ais.{0,20}niveau", value: french_level}
+  - {when: "^available from", value: notice_period}
+  - {when: "tidigast tillgänglig|tillgänglig från|startdatum|kan du börja|aloituspäivä|milloin voit aloittaa|tiltrædelse|startdato|beschikbaar vanaf|vroegste startdatum|fecha de incorporación|disponibilità|data rozpoczęcia", value: __today__}
+  - {when: "target start date|desired start date|preferred start date|expected start date|when would you (?:be able to )?start", value: notice_period}
+  - {when: "scholarship.{0,40}bond|obliged to serve", value: "N/A"}
+  - {when: "notice period|when can you (?:start|join)|available to start|earliest (?:start|available)|your availability|availability to start", value: notice_period}
+  # CURRENT pay is 0 (not working now). Must stay above the expected-salary rule; 'current salary expectations' still gets the expected figure.
+  - {when: "(?:current|present)(?!.{0,40}(?:expect|desired)).{0,30}(?:salary|compensation|remuneration|\\bctc\\b|\\bpay\\b)|(?:salary|compensation) (?:do|are) you (?:currently|now)|salaire actuel|rémunération actuelle|aktuelle[sn]? (?:\\w+ ?)?(?:gehalt|vergütung)|huidige salaris|nuvarande lön|salario actual", value: "0"}
+  - {when: "salary|compensation|remuneration|pay expectation|expected pay|gehalt|gehaltsvorstellung|bruttojahres|vergütung|salaire|rémunération|prétentions salariales|salarisverwachting|salaris|löneanspråk|lönekrav|önskad lön|palkkatoive|palkkavaatimus|lønkrav|lønnsønske|pretensiones salariales|pretese|oczekiwania finansowe", value: __salary__}
+  - {when: "how did you (?:first |initially |originally |actually )?(?:hear|find|learn|come across|discover)|where did you (?:first |initially )?(?:find|hear|learn|see)|how do you know (?:about )?us|source of application|referral source|how were you referred|what brought you", value: __how_heard__}
+
+# Questions matching these are never auto-filled, even if a rule above would match.
+never_fill: "ethnic|\\brace\\b|disabilit|veteran|pronoun|sexual|orientation|religio|marital|consent|privacy|gdpr|\\bterms\\b|\\bagree\\b|\\baccept\\b|recording|robots? only|for bots|do not (?:enter|fill)|don.t (?:enter|fill)|leave (?:this )?(?:field )?(?:blank|empty)|honeypot|password"
+
+# Free-text questions that need YOUR words. They are left empty and highlighted.
+needs_you: "role models?|something new you learned|recently learned|new you learned|motivera|motivering|^\\s*\\*?\\s*(?:professional |profile |career |personal )?summary|what attracts|attracts you|relevant background|relevant experience for|most relevant|proud of|professional experience (?:developing|in|with|building|working)|years? of (?:professional |commercial |hands-on )?experience|how many years|experience (?:do you have )?(?:with|in|using)|hands-on experience|level of (?:hands-on )?experience|have you (?:used|worked|built|deployed|designed)|example of .{0,60}(?:designed|implemented|built|integrated)|what experience|what are you looking for|looking for in your next|your ambitions|career (?:goals|aspirations)|where do you see yourself|what do you want (?:from|to)|what motivates|what attracted|what drew you|what appeals|what (?:are )?your (?:greatest |biggest )?strengths?|absolutely know about you|(?:in )?(?:just )?one (?:line|sentence)|single sentence|elevator pitch|super-condensed|\\bwhy\\b|how do you see|how would you (?:contribute|approach|describe)|what makes you|contribut|what excites|what would you (?:bring|build|improve|add)|your approach|motivat|tell us|describe|\\bproject|teach|excited|what interests|anything else|additional information|proud|optional note|iqama|absher|hrdf|pay ?slip|visa type"

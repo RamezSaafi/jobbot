@@ -1,0 +1,43 @@
+# ── private: never commit ──
+# your own settings (only the *.example.yaml files belong in git)
+*.yaml
+!*.example.yaml
+!.github/**/*.yaml
+!.github/**/*.yml
+
+# everything jobbot writes: database, CVs, letters, logs, reports, browser profiles
+data/
+data-*/
+out/
+logs/
+digests/
+browser_profile*/
+*.db
+*.db-*
+*.sqlite*
+*.bak*
+*.csv
+*.pdf
+*.docx
+*.tex
+
+# keys and passwords
+.env*
+.gmail_app_password
+*API_KEYS*
+*.pem
+*.key
+
+# personal notes
+*.txt
+!requirements*.txt
+notes/
+
+# ── tooling ──
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+.vscode/
+.idea/

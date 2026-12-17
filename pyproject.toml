@@ -1,0 +1,6 @@
+[tool.black]
+line-length = 150
+skip-magic-trailing-comma = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

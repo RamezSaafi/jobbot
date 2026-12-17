@@ -1,0 +1,57 @@
+# EXAMPLE CONFIG. Copy this file to config.yaml and edit it. API keys and passwords never go here: they are environment variables (see README).
+france_travail_account: false     # true = keep French offers that can only be answered with a France Travail account
+cv_basename: Sam_Example_CV                       # file name of every generated CV
+cover_letter_basename: Sam_Example_Cover_Letter   # file name of every generated cover letter
+
+llm:
+  host: http://localhost:11434    # Ollama (the OLLAMA_URL environment variable wins)
+  model: qwen3:14b
+  temperature: 0.3
+
+search:
+  # A title must contain one of these ...
+  title_include: [software, developer, engineer, full-stack, fullstack, full stack, backend, back-end, frontend, front-end, web, python, django, angular, react, node, nestjs, typescript, mobile, développeur, developpeur, ingénieur logiciel, entwickler, java, javascript]
+  # ... and none of these (whole words: "intern" does not match "Internal")
+  title_exclude: [analyst, scientist, consultant, solutions engineer, customer, support, sales, recruit, data engineer, machine learning, devops, sre, security engineer, qa engineer, test engineer, senior, sr., lead, principal, staff, head of, manager, director, architect, intern, internship, stage, alternance, werkstudent, working student, praktikum, apprentice, freelance, contractor, confirmé, expérimenté, chef de projet, technicien, student, thesis]
+  staffing_words: [recruit, staffing, manpower, headhunt, talent solutions]   # company names with these words are skipped (agencies rarely sponsor visas)
+  aggregators: [jobgether]        # boards that list many employers under their own name: never named as the employer, and repeats are compared by text
+  blocked_companies: []           # companies you never want to see
+  focus_countries: [France, Germany]   # +5 points for jobs there, +10 when the posting offers visa or relocation help (names as in cvcompose.py)
+  include_remote: false           # false = relocation only (roles tied to a place); true also keeps plain "Remote" roles
+  remote_open: true               # keep remote roles that state no country limit you do not meet
+  remote_entry_only: true         # of those, only junior / entry-level ones
+  remote_employer_regions: [na, europe, gulf]   # where a remote employer may be based: na, europe, gulf, africa, asia_pac (empty = anywhere)
+  min_cv_match: 50                # % of your skills vs. missing skills a posting must reach
+  min_score: 65                   # only jobs scoring at least this get a CV and a letter
+
+sources:
+  arbeitnow: true
+  # Company career boards: the name in the careers URL, under the right platform
+  greenhouse: [gitlab, datadog]
+  ashby: [supabase]
+  lever: [spotify]
+  # Boards that take a search, a country or just "all"
+  himalayas: [junior developer]
+  remotive: [all]
+  hn: [all]                       # Hacker News "Who is hiring?"
+  eures: [de, fr, nl]             # the EU job portal, by country
+  jobtech: [junior developer]     # Sweden's public job bank, by search term
+  relocateme: [all]
+  # These need a free key in an environment variable and stay idle without it
+  francetravail: [all]            # FT_CLIENT_ID and FT_CLIENT_SECRET
+  jooble: [Germany, France]       # JOOBLE_KEY
+  reed: [all]                     # REED_KEY
+  adzuna: [software developer]    # ADZUNA_APP_ID and ADZUNA_APP_KEY
+
+graduate_sources:                 # employers with graduate programmes: every posting is read, only graduate / junior tech roles are kept
+  greenhouse: []
+
+email:
+  from: sam@example.com           # a Gmail address; its App Password is asked by `python jobbot.py gmail`
+  daily_send_limit: 20
+  send_pause: [15, 30]            # seconds between two emails (random in this range)
+
+apply:
+  browser: chrome                 # opera, chrome or edge (Windows)
+  skip_sources: []                # sources that stay in the queue but are not opened by `apply`
+  real_profile: false             # true = use your everyday browser profile; that browser must be closed first

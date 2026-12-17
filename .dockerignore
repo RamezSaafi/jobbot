@@ -1,0 +1,6 @@
+# only what the Dockerfile copies is let in, so private files can never enter an image
+*
+!requirements.txt
+!*.py
+!*.example.yaml
+!web

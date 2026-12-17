@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="token" content="__TOKEN__">
+  <title>jobbot</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <aside class="side">
+    <a class="brand" href="#overview"><span class="logo">jb</span><span>jobbot</span></a>
+    <nav id="tabs" aria-label="Sections"></nav>
+    <div class="side-foot">
+      <div id="search-status" class="status"></div>
+      <button id="mail-btn" type="button" class="block">Check mail now</button>
+      <div class="hint" id="mail-info"></div>
+    </div>
+  </aside>
+  <div class="page">
+    <header class="page-head">
+      <h1 id="title">jobbot</h1>
+      <p id="subtitle"></p>
+    </header>
+    <main id="view"><div class="empty">Loading…</div></main>
+  </div>
+  <aside id="apply" aria-label="Applying" hidden></aside>
+  <div id="toast" hidden></div>
+  <div id="tip" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>
