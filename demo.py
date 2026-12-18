@@ -177,7 +177,6 @@ def seed():
         stop = rules.precheck(row)
         answer = {
             "role_family": "web_fullstack",
-            "location_ok": True,
             "seniority_ok": True,
             "visa_blocked": False,
             "score": score,

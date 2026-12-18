@@ -5,14 +5,14 @@ import re
 import cvmatch
 from llm import llm_json
 from places import FOCUS_PLACES, GULF_LOCAL_ONLY, location_ok
-from settings import CFG, HOME, PROFILE
+from settings import CFG, PROFILE
 
 MIN_CV_MATCH = CFG["search"].get(
     "min_cv_match", 60
 )  # a posting must mention at least this % of "your skills vs. missing skills" to reach the review queue
 # "no ... sponsor" must stay inside one sentence: "No experience needed. Visa sponsorship available." is good news
 NEG_VISA = re.compile(
-    r"\b(no|not|unable to|cannot|can't|won't|will not|do not|don't|doesn't|without)(?:[^\w.!?]|\.(?=(?-i:[a-z]))|(?<=\b\w)\.)+(?:\w+(?:[^\w.!?]|\.(?=(?-i:[a-z]))|(?<=\b\w)\.)+){0,8}?(sponsor|visa support)|(unable|cannot|can't|not able|won't be able) to (?:obtain|get|secure|proceed)\W+(?:\w+\W+){0,8}?(visa|work permit)|(cannot|can't|unable to|do not|don't|will not)\W+(?:assist|help|support|provide|offer)\W+(?:\w+\W+){0,5}?(visa|work permit|relocation)|(must|need to|should)\W+(?:\w+\W+){0,3}?(have|hold|possess)\W+(?:\w+\W+){0,6}?(right to work|work (permit|authori[sz]ation)|eligib)|(eu|eea|swiss)\W+(citizen|national)|already\W+(?:\w+\W+){0,3}?(authori[sz]ed|eligible) to work|(europäische|eu)[- ]staatsangeh|arbeitserlaubnis (erforderlich|vorausgesetzt)|living in the (?:eu|eea|efta|european)|(?:live|reside|be based|be located|residing|based) in the (?:eu|eea|efta)(?: or (?:efta|eea))? (?:is )?(?:required|mandatory|a must)|must (?:currently )?(?:live|reside|be (?:based|located|resident)) in the (?:eu|eea|european)",
+    r"\b(no|not|unable to|cannot|can't|won't|will not|do not|don't|doesn't|without)(?:[^\w.!?]|\.(?=(?-i:[a-z]))|(?<=\b\w)\.)+(?:\w+(?:[^\w.!?]|\.(?=(?-i:[a-z]))|(?<=\b\w)\.)+){0,8}?(sponsor|visa support)|(unable|cannot|can't|not able|won't be able) to (?:obtain|get|secure|proceed)\W+(?:\w+\W+){0,8}?(visa|work permit)|(cannot|can't|unable to|do not|don't|will not)\W+(?:assist|help|support|provide|offer)\W+(?:\w+\W+){0,5}?(visa|work permit|relocation)|(must|need to|should)\W+(?:\w+\W+){0,3}?(have|hold|possess)\W+(?:\w+\W+){0,6}?(right to work|work (permit|authori[sz]ation)|eligib)|(?<!non[- ‑–])(?<!non[- ‑–]eu[/ ,-])(?<!non[- ‑–]eu or )\b(eu|eea|swiss)\W+(citizen|national)|\b(?:not|cannot|can't|unable to|won't)[^\w.!?]+(?:\w+[^\w.!?]+){0,6}?non[- ‑–]?(?:eu|eea)\b|already\W+(?:\w+\W+){0,3}?(authori[sz]ed|eligible) to work|(europäische|eu)[- ]staatsangeh|arbeitserlaubnis (erforderlich|vorausgesetzt)|living in the (?:eu|eea|efta|european)|(?:live|reside|be based|be located|residing|based) in the (?:eu|eea|efta)(?: or (?:efta|eea))? (?:is )?(?:required|mandatory|a must)|must (?:currently )?(?:live|reside|be (?:based|located|resident)) in the (?:eu|eea|european)",
     re.I,
 )
 # the other word order: "sponsorship is not available". Not matched: "sponsorship is available, but relocation is not", "sponsorship is not guaranteed"
@@ -150,6 +150,16 @@ LANG_OPTIONAL = re.compile(
 )
 
 
+TITLE_LANG = re.compile(
+    r"\b(?:with|mit|in|fluent)\s+" + OTHER_LANGS + r"\b|" + OTHER_LANGS + r"[- ](?:speak\w*|language)\b|\(\s*" + OTHER_LANGS + r"\s*\)", re.I
+)
+
+
+def title_needs_language(title):
+    """'Java Developer with German', 'Java Engineer (German speaking)'. A title that also names English or French is left to the text."""
+    return bool(TITLE_LANG.search(title or "")) and not re.search(r"english|french|anglais|français", title, re.I)
+
+
 def requires_other_language(text):
     """True if the posting says it needs a language you do not speak (German, Swedish, Dutch, ...). 'is a plus' and 'no need' do not count."""
     for m in LANG_REQUIRED.finditer(text or ""):
@@ -190,7 +200,7 @@ def passes_graduate_filters(j):
         return False
     if any(w in (j["company"] or "").lower() for w in STAFFING):
         return False
-    return language_ok(j["description"]) and not requires_other_language(j["description"])
+    return language_ok(j["description"]) and not requires_other_language(j["description"]) and not title_needs_language(t)
 
 
 def student_only(text):
@@ -206,7 +216,7 @@ def student_only(text):
 def passes_filters(j):
     s = CFG["search"]
     t = j["title"].lower()
-    if not any(k in t for k in s["title_include"]) or title_excluded(t):
+    if not any(k in t for k in s["title_include"]) or title_excluded(t) or title_needs_language(t):
         return False
     if any(w in (j["company"] or "").lower() for w in STAFFING):
         return False  # agencies rarely sponsor visas
@@ -216,18 +226,17 @@ def passes_filters(j):
 
 
 SCORE_SYS = """You screen job postings for a candidate who wants WEB, MOBILE or BACKEND software development roles (full-stack, frontend, backend, API, mobile apps). Return JSON:
-{"role_family":"web_fullstack|frontend|backend|mobile|devops|data|ml|security|consulting|support|sales|other","location_ok":bool,"seniority_ok":bool,"visa_blocked":bool,"score":0-100,"reasons":"2 short sentences"}
+{"role_family":"web_fullstack|frontend|backend|mobile|devops|data|ml|security|consulting|support|sales|other","seniority_ok":bool,"visa_blocked":bool,"score":0-100,"reasons":"2 short sentences"}
 - role_family: what the day-to-day work really is, judged from the responsibilities and not just the title. Examples: building web apps, UIs or APIs = web_fullstack/frontend/backend; apps for phones = mobile;
   infrastructure/CI/cloud/SRE = devops; analytics, data pipelines, BI, data engineering or data science = data; model research or training = ml; security engineering = security;
   customer-facing implementation, solutions or pre-sales engineering = consulting; developer relations, technical support, QA/testing = support; anything not software development = other.
-- location_ok: true if the job is located in Europe, the Gulf or Australia (any city), or in one of the candidate's home cities (@HOME_CITIES@), or is remote within Europe. On-site or hybrid is fine because the candidate will relocate. false ONLY if the job is located outside those places.
 - seniority_ok: the candidate is at the start of their career (internships, no permanent job yet). true for graduate, junior, entry-level and early-career roles, and for any range whose lower bound is 0, 1 or 2 years (e.g. "1-4 years"). false ONLY if the posting requires a minimum of 3 or more years, or the role is senior/lead/staff/principal.
 - visa_blocked: true ONLY if the posting explicitly says candidates must already hold EU/local work authorization, be an EU/EEA citizen, or that no sponsorship is offered. Silence about visas is NOT a block: answer false.
 - score: how well the candidate's skills and experience match the role. Reward roles where the core work is building web/mobile products with the technologies in the candidate's skills.
-  Judge fit only; ignore visa. 80+ strong match (web/mobile/backend development with clear stack overlap), 65-79 good match, 40-64 partial, below 40 poor.
-- Never mention visas or sponsorship in reasons unless visa_blocked is true.""".replace(
-    "@HOME_CITIES@", ", ".join(HOME["cities"]) + ", " + HOME["country"]
-)
+  Judge fit only. Ignore visa and location: the location is already checked and accepted, so never lower the score for it and never mention it.
+  If the main language or framework of the job is not in the candidate's skills (for example a .NET, Go, Ruby or PHP job for someone who does not list it), the score is at most 55.
+  80+ strong match (web/mobile/backend development with clear stack overlap), 65-79 good match, 40-64 partial, below 40 poor.
+- Never mention visas or sponsorship in reasons unless visa_blocked is true."""
 # role types that are not what the candidate is looking for: score cannot reach the review bar
 OFF_TARGET = {"data": 50, "ml": 45, "security": 50, "consulting": 45, "support": 40, "sales": 30, "other": 35, "devops": 55}
 
@@ -245,7 +254,10 @@ NUMWORDS = {"one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "sev
     "trois": 3, "quatre": 4, "cinq": 5, "six": 6, "sept": 7, "huit": 8, "dix": 10}
 # fmt: on
 _NUM = r"(\d{1,2}|" + "|".join(NUMWORDS) + r")"
-YEARS_RE = re.compile(_NUM + r"\s*(?:\+|plus)?\s*(?:(?:-|–|to|à|or|et)\s*" + _NUM + r")?\s*\+?\s*(?:years?|yrs?|ans?|années?)\b", re.I)
+YEARS_RE = re.compile(
+    r"(?<!\d)(?<!\d[.,])" + _NUM + r"(?:[.,]\d+)?\s*(?:\+|plus)?\s*(?:(?:-|–|to|à|or|et)\s*" + _NUM + r")?\s*\+?\s*(?:years?|yrs?|ans?|années?)\b",
+    re.I,
+)
 EXP_CUE = re.compile(
     r"(experience|experienced|expérience|expérimenté|professional|working|industry|commercial|hands-on|background|in a similar|in software|in a role|as a|track record|min(?:imum)?|at least|au moins|minimum de)",
     re.I,
@@ -279,6 +291,18 @@ def senior_signals(text):
     return sorted({m.group(0).lower() for m in SENIOR_SIGNALS.finditer(text or "")})
 
 
+def company_age(text, m, lo):
+    """'We have 60 years of experience': that is the age of the company. 12 years or more only counts as a requirement next to words like 'at least' or 'required'."""
+    if lo < 12:
+        return False
+    before, after = text[max(0, m.start() - 30) : m.start()], text[m.end() : m.end() + 40]
+    if re.search(r"(?:min(?:imum)?|at least|au moins|requires?|must have|you have|mindestens)\W+(?:\w+\W+){0,2}$", before, re.I):
+        return False
+    if re.search(r"^[^.;]{0,30}\b(?:required|minimum|exigée?s?)", after, re.I):
+        return False
+    return not ("+" in m.group(0) and not re.search(r"\b(?:with|over|has|have|our|we|nearly|than|de|of|bring\w*)\W*$", before, re.I))
+
+
 def seniority_check(title, text):
     """-> (verdict, evidence). verdict: 'too_senior' (needs 3+ years or senior title), 'stretch' (2 years), 'ok' (0-1 years or graduate role), 'unstated'.
     Reads the LOWER bound of ranges ('1-4 years' -> 1) and only counts numbers next to experience wording."""
@@ -288,10 +312,12 @@ def seniority_check(title, text):
     found = []
     for m in YEARS_RE.finditer(text):
         lo = _n(m.group(1))
-        if lo is None:
+        if lo is None or company_age(text, m, lo):
             continue
         if re.search(
-            r"(up to|maximum of|max\.?|at most|no more than|jusqu'à|moins de|less than|under)\s*$", text[max(0, m.start() - 25) : m.start()], re.I
+            r"(up to|maximum of|max\.?|at most|no more than|not (?:have )?more than|jusqu'à|moins de|pas plus de|less than|under)\s*$",
+            text[max(0, m.start() - 25) : m.start()],
+            re.I,
         ):
             lo = 0  # 'up to three years' is an upper bound: an entry-level ask, not a requirement of three years
         if re.search(
@@ -336,7 +362,7 @@ def seniority_check(title, text):
 
 def llm_assess(r):
     """The model's judgment of one job (JSON). Kept separate so the accuracy test can cache it and re-run the rules for free."""
-    return llm_json(SCORE_SYS, f"{profile_brief()}\n\nJOB: {r['title']} at {r['company']} ({r['location']})\n{r['description'][:5000]}")
+    return llm_json(SCORE_SYS, f"{profile_brief()}\n\nJOB: {r['title']} at {r['company']} ({r['location']})\n{r['description'][:7000]}")
 
 
 GENERIC_DEV_TITLE = re.compile(
@@ -359,6 +385,16 @@ def priority_bonus(r):
     if not any(k in loc for k in FOCUS_PLACES):
         return 0
     return 5 + (5 if r["visa_signal"] == "offered" else 0)
+
+
+def no_description(r):
+    """The posting arrived without a text (only the title, or the notes this tool adds itself): a score would be a guess."""
+    text = re.sub(
+        r"Visa sponsorship available \(recognised sponsor of the Dutch IND\)\.|\[uk-licensed-sponsor\]|\[workable-account:[^\]]*\]",
+        "",
+        r["description"] or "",
+    )
+    return len(text.strip()) < 60
 
 
 def evaluate(r, res=None):
@@ -394,6 +430,8 @@ def evaluate(r, res=None):
         webdev_title or generic_dev_title(r["title"])
     )  # the posting names no technologies, but the TITLE is a developer role (esp. junior): let the model judge instead of capping
     if (cm["unclear"] and not unclear_ok) or (not cm["unclear"] and cm["pct"] < (40 if junior else MIN_CV_MATCH)):
+        score = min(score, 50)
+    if no_description(r):
         score = min(score, 50)
     reasons = f"[CV match {'unclear' if cm['unclear'] else str(cm['pct']) + '%'}] " + res.get("reasons", "")
     return score, reasons, family
@@ -433,6 +471,8 @@ def precheck(r):
     """Reasons a posting can be rejected WITHOUT the model. Mirrors the caps in evaluate(): each of these ends below the review bar whatever the model says."""
     if r["visa_signal"] == "blocked":
         return "requires existing work authorization"
+    if title_needs_language(r["title"]):
+        return "the title asks for a language you do not speak"
     im = INTERN_ROLE_TEXT.search(r["description"] or "")
     if im:
         return (
@@ -441,7 +481,7 @@ def precheck(r):
             + ")"
         )
     sci = SCIENCE_DEGREE.search(r["description"] or "")
-    if sci and not re.search(r"computer science|software|\bengineering|information technology|\bcs\b", sci.group(0), re.I):
+    if sci and not re.search(r"computer science|software|\bengineering|information technology|\binformatics|\bcs\b|(?-i:\bIT\b)", sci.group(0), re.I):
         return f"needs a science degree: {sci.group(0)[:80]}"
     verdict, evidence = seniority_check(r["title"], r["description"])
     if verdict == "too_senior":
@@ -458,6 +498,8 @@ def precheck(r):
     unclear_ok = cm["unclear"] and (webdev_title or generic_dev_title(r["title"]))
     if (cm["unclear"] and not unclear_ok) or (not cm["unclear"] and cm["pct"] < (40 if junior else MIN_CV_MATCH)):
         return f"low CV match ({'unclear' if cm['unclear'] else str(cm['pct']) + '%'})"
+    if no_description(r):
+        return "no description: only the title is known, so it cannot be judged"
     return None
 
 

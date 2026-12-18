@@ -23,6 +23,11 @@ import rules
         # numbers that are not an experience requirement
         ("Web Developer", "For over 20 years our company has built software.", "unstated"),
         ("Web Developer", "We plan to double the team within 3 years.", "unstated"),
+        ("Web Developer", "We are a technology group with 35 years of experience in software.", "unstated"),  # the age of the company
+        ("Web Developer", "At least 15 years of experience in software.", "too_senior"),
+        ("Web Developer", "Professional experience: 15+ years of experience.", "too_senior"),
+        ("Web Developer", "0.5 to 3 years of experience with Python.", "ok"),  # not "5 to 3"
+        ("Web Developer", "You should not have more than three years of experience.", "ok"),
         # no number
         ("Junior Web Developer", "You like building things.", "ok"),
         ("Web Developer", "You like building things.", "unstated"),

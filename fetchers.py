@@ -13,6 +13,7 @@ from rules import (
     BAD_LOCALPART,
     BLOCKED_COMPANIES,
     UK_SPONSOR_MARK,
+    YEARS_RE,
     find_email,
     passes_filters,
     passes_graduate_filters,
@@ -89,6 +90,14 @@ def fetch_greenhouse(board):
         )
 
 
+def lever_text(j):
+    """Lever keeps the duties and requirements in `lists`, apart from the introduction. Without them '3+ years of experience' is never seen."""
+    import html
+
+    lists = [f"{x.get('text') or ''}: {strip_html(html.unescape(x.get('content') or ''))}" for x in j.get("lists") or []]
+    return "\n".join(t for t in [j.get("descriptionPlain") or "", *lists, j.get("additionalPlain") or ""] if t.strip())
+
+
 def fetch_lever(co):
     for j in http_json(f"https://api.lever.co/v0/postings/{co}", params={"mode": "json"}):
         yield dict(
@@ -97,7 +106,7 @@ def fetch_lever(co):
             company=co,
             location=j.get("categories", {}).get("location", ""),
             url=j["hostedUrl"],
-            description=j.get("descriptionPlain", ""),
+            description=lever_text(j),
         )
 
 
@@ -128,18 +137,32 @@ def fetch_recruitee(co):
 
 
 def fetch_personio(co):
+    """Personio XML feed. A posting has a text only in the languages the employer wrote it in, so read the English feed first, then the default one."""
     import xml.etree.ElementTree as ET
 
-    root = ET.fromstring(requests.get(f"https://{co}.jobs.personio.de/xml", timeout=30).content)
-    for p in root.findall("position"):
-        desc = " ".join(strip_html(d.findtext("value", "")) for d in p.iter("jobDescription"))
+    def read(query):
+        root = ET.fromstring(requests.get(f"https://{co}.jobs.personio.de/xml{query}", timeout=30).content)
+        return {
+            p.findtext("id", ""): (p, " ".join(strip_html(d.findtext("value", "")) for d in p.iter("jobDescription")).strip())
+            for p in root.findall("position")
+        }
+
+    jobs = read("?language=en")
+    if not jobs or any(not text for _, text in jobs.values()):
+        for pid, (p, text) in read("").items():
+            if pid not in jobs or not jobs[pid][1]:
+                jobs[pid] = (p, text)
+    for pid, (p, text) in jobs.items():
+        years = re.fullmatch(r"(\d+)-(\d+)", p.findtext("yearsOfExperience") or "")
+        if text and years and not YEARS_RE.search(text):
+            text += f" Required: {years.group(1)} to {years.group(2)} years of experience (from the employer's form)."
         yield dict(
             source=f"personio:{co}",
             title=p.findtext("name", ""),
             company=co,
             location=p.findtext("office", ""),
-            url=f"https://{co}.jobs.personio.de/job/{p.findtext('id', '')}",
-            description=desc,
+            url=f"https://{co}.jobs.personio.de/job/{pid}",
+            description=text,
         )
 
 

@@ -9,15 +9,7 @@ import settings
 
 
 def answer(**fields):
-    return {
-        "role_family": "web_fullstack",
-        "location_ok": True,
-        "seniority_ok": True,
-        "visa_blocked": False,
-        "score": 90,
-        "reasons": "Good stack match.",
-        **fields,
-    }
+    return {"role_family": "web_fullstack", "seniority_ok": True, "visa_blocked": False, "score": 90, "reasons": "Good stack match.", **fields}
 
 
 ELSEWHERE = dict(location="Stockholm, Sweden")  # not a focus country: no bonus in the way
@@ -80,6 +72,24 @@ def test_low_cv_match_is_capped(make_job):
     assert rules.evaluate(job, answer(score=95))[0] == 50
 
 
+def test_junior_posting_that_names_one_known_technology(make_job):
+    """Junior postings name few technologies. One that is yours is enough, one that is not yours is not."""
+    text = "You join a friendly team that looks after you, and you learn to build software in {}. {} is all we use."
+    assert rules.precheck(make_job(title="Junior Developer", description=text.format("Python", "Python"))) is None
+    assert "low CV match" in rules.precheck(make_job(title="Junior Developer", description=text.format("Rust", "Rust")))
+
+
+@pytest.mark.parametrize("text", ["", " Visa sponsorship available (recognised sponsor of the Dutch IND)."])
+def test_no_description_cannot_score_high(make_job, text):
+    job = make_job(description=text)
+    assert rules.evaluate(job, answer(score=95))[0] == 50
+    assert "no description" in rules.precheck(job)
+
+
+def test_model_is_not_asked_about_the_location():
+    assert "location_ok" not in rules.SCORE_SYS
+
+
 def test_pass_bar_is_lower_when_a_visa_is_offered(make_job):
     bar = settings.CFG["search"]["min_score"]
     assert rules.pass_bar(make_job(), bar)
@@ -105,6 +115,9 @@ def test_precheck_lets_a_good_job_through(make_job):
     assert rules.precheck(make_job()) is None
 
 
-@pytest.mark.parametrize("place, ok", [("Berlin, Germany", True), ("Dakar, Senegal", True), ("Remote", False), ("Nairobi, Kenya", False)])
+@pytest.mark.parametrize(
+    "place, ok",
+    [("Berlin, Germany", True), ("Dakar, Senegal", True), ("Remote", False), ("Nairobi, Kenya", False), ("Zürich", True), ("Wrocław", True)],
+)
 def test_location(place, ok):
     assert places.location_ok(place) is ok

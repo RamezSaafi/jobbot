@@ -40,6 +40,17 @@ def test_passes_filters(make_job):
     assert rules.passes_filters(make_job(description="You build web apps. German is a plus."))
 
 
+@pytest.mark.parametrize("title", ["Java Developer with German", "Java Engineer – German Speaking", "Web Developer (Dutch)"])
+def test_language_asked_for_in_the_title(make_job, title):
+    assert not rules.passes_filters(make_job(title=title))
+    assert "language" in rules.precheck(make_job(title=title))
+
+
+def test_title_with_a_language_you_speak(make_job):
+    assert rules.passes_filters(make_job(title="Java Developer (French speaker)"))
+    assert rules.passes_filters(make_job(title="Developer, German or English speaking"))
+
+
 def test_posting_in_another_language(make_job):
     german = "Wir suchen einen Entwickler und bieten dir eine Stelle mit viel Freiheit. " * 8
     assert not rules.passes_filters(make_job(description=german))
@@ -72,6 +83,9 @@ def test_graduate_filter(make_job):
         ("Visa sponsorship is not guaranteed.", "offered"),
         ("We are unable to sponsor visas.", "blocked"),
         ("You must have the right to work in the UK.", "blocked"),
+        ("Work from abroad for 90 days. For non-EU citizens, it's 21 days.", None),  # a benefit, not a rule
+        ("Only EU citizens can apply.", "blocked"),
+        ("We cannot consider non-EU applicants.", "blocked"),
         ("We build software for bakeries.", None),
     ],
 )

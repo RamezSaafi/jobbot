@@ -118,7 +118,7 @@ The tests cover title filters, seniority, visa wording, score limits, duplicate 
 ## Limits
 
 - The rules are word lists and patterns tuned for junior software jobs in Europe. Other fields need other lists.
-- The fetchers, form filling and mail reading have no automated tests: they depend on websites that change.
+- Only the Lever and Personio fetchers have automated tests. The others, form filling and mail reading do not: they depend on websites that change.
 - Respect the terms of the sites you use, and keep volumes low.
 
 ## License

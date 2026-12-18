@@ -58,7 +58,9 @@ def analyse(title, text):
     penalty = sum(1.5 if "(in title)" in m else 0.7 for m in missing)
     denom = mweight + penalty
     base = mweight / denom if denom else 0
-    coverage = min(1.0, mweight / 5.0)  # needs about five points' worth of your skills for full credit
+    junior = re.search(r"\b(junior|graduate|entry[- ]level|new grad|early careers?|trainee|débutante?)\b", tlow)
+    need = 2.0 if junior and not missing else 5.0  # points of your skills for full credit: junior postings name few technologies
+    coverage = min(1.0, mweight / need)
     pct = round(100 * base * coverage)
     unclear = mweight == 0 and not missing  # the posting names no technologies at all: cannot be judged
     return {"pct": pct, "matched": matched, "missing": missing, "unclear": unclear}

@@ -1,6 +1,7 @@
 """Where a job is, and whether you could work from there: country lists, remote wording, focus countries."""
 
 import re
+import unicodedata
 
 import cvcompose
 from settings import CFG
@@ -13,7 +14,7 @@ GULF_LOCAL_ONLY = re.compile(
     re.I,
 )  # Gulf postings that want someone already holding a local residence permit
 # fmt: off
-LOCATION_HINTS = ("remote", "europe", "emea", "france", "paris", "lyon", "toulouse", "marseille", "bordeaux", "nantes", "lille", "germany",
+LOCATION_HINTS = ("remote", "gdynia", "limerick", "szeged", "murcia", "trondheim", "stavanger", "aalborg", "odense", "tartu", "debrecen", "ostrava", "europe", "emea", "france", "paris", "lyon", "toulouse", "marseille", "bordeaux", "nantes", "lille", "germany",
     "deutschland", "berlin", "munich", "münchen", "hamburg", "frankfurt", "köln", "cologne", "stuttgart", "düsseldorf", "netherlands",
     "amsterdam", "rotterdam", "utrecht", "eindhoven", "the hague", "sweden", "stockholm", "gothenburg", "göteborg", "malmö", "uppsala",
     "finland", "helsinki", "espoo", "tampere", "belgium", "brussels", "antwerp", "ghent", "leuven", "hannover", "hanover", "leipzig",
@@ -104,6 +105,11 @@ def is_au(loc):
     return bool(re.search(r"(?:^|[,(]\s*)(?:au|aus)(?:\s*[:,)\-]|$)|, nsw\b|, qld\b|, wa, au", loc))
 
 
+def plain(text):
+    """'Zürich' -> 'zurich', 'Wrocław' -> 'wroclaw': city names are compared without accents too."""
+    return "".join(c for c in unicodedata.normalize("NFKD", (text or "").lower().replace("ł", "l").replace("ø", "o")) if not unicodedata.combining(c))
+
+
 def location_ok(loc):
     """True if the location is European, or only says something generic like 'Remote'. 'Vancouver remote' or 'Remote, US' are rejected."""
     loc = (loc or "").lower()
@@ -111,7 +117,7 @@ def location_ok(loc):
         return True  # your own cities (the Near you page of the dashboard)
     include_remote = CFG["search"].get("include_remote", False)  # False = relocation only: the job must be tied to a specific European place
     specific = [k for k in LOCATION_HINTS if k not in ("remote", "europe", "emea")]
-    if any(k in loc for k in specific) or is_uk(loc) or is_na(loc) or is_gulf(loc) or is_au(loc):
+    if any(k in loc for k in specific) or any(k in plain(loc) for k in specific) or is_uk(loc) or is_na(loc) or is_gulf(loc) or is_au(loc):
         return True  # an explicit European city/country wins over any stray non-EU hint
     if not include_remote:
         return False  # 'Remote', 'Remote, Global', 'Europe remote': no place to relocate to
