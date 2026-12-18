@@ -234,7 +234,7 @@ SCORE_SYS = """You screen job postings for a candidate who wants WEB, MOBILE or 
 - visa_blocked: true ONLY if the posting explicitly says candidates must already hold EU/local work authorization, be an EU/EEA citizen, or that no sponsorship is offered. Silence about visas is NOT a block: answer false.
 - score: how well the candidate's skills and experience match the role. Reward roles where the core work is building web/mobile products with the technologies in the candidate's skills.
   Judge fit only. Ignore visa and location: the location is already checked and accepted, so never lower the score for it and never mention it.
-  If the main language or framework of the job is not in the candidate's skills (for example a .NET, Go, Ruby or PHP job for someone who does not list it), the score is at most 55.
+  If the main language of the job is one the candidate does not have at all (for example C#/.NET, Go, Ruby or Kotlin), the score is at most 55. A language or framework that appears anywhere in the candidate's skills or experience counts as known: do not apply this limit then, even if the candidate knows other technologies better.
   80+ strong match (web/mobile/backend development with clear stack overlap), 65-79 good match, 40-64 partial, below 40 poor.
 - Never mention visas or sponsorship in reasons unless visa_blocked is true."""
 # role types that are not what the candidate is looking for: score cannot reach the review bar
