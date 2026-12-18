@@ -89,6 +89,10 @@ def posting_state(url):
                 )[1]
             if slug:
                 return api(requests.get(f"https://apply.workable.com/api/v2/accounts/{slug}/jobs/{m.group(2)}", timeout=30, headers=H))
+        if re.match(
+            r"https?://jobs\.workable\.com/view/", u
+        ):  # 410 once the job is gone; an open one is a JavaScript page with only the title to read
+            return api(requests.get(u, timeout=30, headers={"User-Agent": "Mozilla/5.0"}))
         m = re.match(r"https?://(?:www\.)?jobs\.smartrecruiters\.com/([^/?#]+)/(\d{6,})", u)
         if m:
             return api(requests.get(f"https://api.smartrecruiters.com/v1/companies/{m.group(1)}/postings/{m.group(2)}", timeout=30, headers=H))
@@ -156,11 +160,9 @@ def cmd_check(budget=None):
                     j["jobUrl"].rstrip("/").rsplit("/", 1)[-1]
                     for j in requests.get(f"https://api.ashbyhq.com/posting-api/job-board/{slug}", timeout=(5, 15)).json()["jobs"]
                 }
-            if kind == "lever":
-                return {j["id"] for j in requests.get(f"https://api.lever.co/v0/postings/{slug}", params={"mode": "json"}, timeout=(5, 15)).json()}
         except Exception as e:
             print(f"[check] could not read {source}: {e}")
-        return None  # unknown platform (e.g. arbeitnow) or error: leave the job alone
+        return None  # no list, or it could not be read: the posting itself is asked below (Lever too: some of its lists take minutes to download)
 
     def arbeitnow_open(url):
         """Arbeitnow keeps listing jobs after the employer closed them; its Apply link then lands on an error page of the employer's board."""
@@ -170,7 +172,20 @@ def cmd_check(budget=None):
         except Exception:
             return True  # cannot tell: leave it
 
-    closed = 0
+    closed, unsure = 0, []
+
+    def gone(r):
+        """For every board without a listing above: ask the posting itself. Pages that cannot be read (bot wall, server error) are kept and named at the end."""
+        # LinkedIn limits programs after a few requests, so it is never asked here
+        state = "unknown" if "linkedin.com" in (r["url"] or "") else posting_state(r["url"])
+        if state == "unknown":
+            unsure.append(f"{r['title'].strip()[:45]} @ {r['company'][:22]}")
+        if state != "closed":
+            return False
+        set_status(r["id"], "closed")
+        print(f"[check] CLOSED: {r['title'].strip()} @ {r['company']}")
+        return True
+
     rows_c = db.execute("SELECT * FROM jobs WHERE status LIKE 'prepared%'").fetchall()
     if budget:
         import random
@@ -184,14 +199,13 @@ def cmd_check(budget=None):
         if i and i % 25 == 0:
             print(f"[check] {i}/{len(rows_c)} verified ...", flush=True)
         if (r["source"] or "") == "eures":
-            info = (
-                eures_detail(r["url"]) if "europa.eu/eures" in (r["url"] or "") else None
-            )  # (after scoring the url is the employer's apply link: checked below for France Travail)
-            gone = bool(info and info.get("gone")) or (bool(FRANCE_TRAVAIL.search(r["url"] or "")) and not francetravail_open(r["url"]))
-            if gone:
-                set_status(r["id"], "closed")
+            if FRANCE_TRAVAIL.search(r["url"] or ""):  # (after scoring the url is the employer's apply link)
+                if not francetravail_open(r["url"]):
+                    set_status(r["id"], "closed")
+                    closed += 1
+                    print(f"[check] CLOSED: {r['title'].strip()} @ {r['company']}")
+            elif gone(r):
                 closed += 1
-                print(f"[check] CLOSED: {r['title'].strip()} @ {r['company']}")
             continue
         if (r["source"] or "") == "arbeitnow" and not arbeitnow_open(r["url"]):
             set_status(r["id"], "closed")
@@ -233,7 +247,9 @@ def cmd_check(budget=None):
         if r["source"] not in live:
             live[r["source"]] = listing(r["source"])
         ids = live[r["source"]]
-        if ids is None:
+        if ids is None:  # no list of open jobs for this board (SmartRecruiters, Workable, Workday, Reed ...) or it could not be read
+            if not (r["source"] or "").startswith("arbeitnow") and gone(r):
+                closed += 1
             continue
         gh = re.search(
             r"gh_jid=(\d+)", r["url"]
@@ -249,6 +265,8 @@ def cmd_check(budget=None):
             closed += 1
             print(f"[check] CLOSED (page gone): {r['title'].strip()} @ {r['company']}")
     print(f"[check] {closed} posting(s) no longer open")
+    if unsure:
+        print(f"[check] {len(unsure)} could not be checked (the site blocks programs): open these yourself before applying: " + "; ".join(unsure))
 
 
 def cmd_add():
